@@ -236,9 +236,8 @@
       width: min(580px, 88vw);
       aspect-ratio: 1.42 / 1;
       position: relative;
-      perspective: 1800px;
+      perspective: 1600px;
       transform-style: preserve-3d;
-      filter: drop-shadow(0 28px 35px rgba(0, 0, 0, .24));
     }
 
     .envelope {
@@ -291,14 +290,21 @@
     .flap {
       position: absolute;
       inset: 0;
-      background: linear-gradient(145deg, #842332, #65121f);
+      background: linear-gradient(145deg,
+          #842332 0%,
+          #721725 55%,
+          #65121f 100%);
+
       clip-path: polygon(0 0, 100% 0, 50% 57%);
+
       transform-origin: 50% 0%;
       transform: rotateX(0deg);
+
       z-index: 7;
-      backface-visibility: hidden;
-      transition: transform 1.35s cubic-bezier(.22, .75, .18, 1), filter 1.1s ease;
-      filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .14));
+      backface-visibility: visible;
+      transform-style: preserve-3d;
+
+      transition: transform 1.35s cubic-bezier(0.65, 0, 0.35, 1);
       will-change: transform;
     }
 
@@ -315,10 +321,12 @@
       text-align: center;
       padding: 24px;
       transform: translateY(8%) scale(.96);
-      opacity: .96;
-      transition: transform 1.25s cubic-bezier(.16, 1, .3, 1) .55s, opacity .55s ease .55s;
-      box-shadow: 0 8px 26px rgba(0, 0, 0, .18);
+      opacity: 0;
+      transition:
+        transform 1.35s cubic-bezier(0.22, 0.75, 0.18, 1) 0.75s,
+        opacity 0.65s ease 0.75s;
       will-change: transform, opacity;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .18);
     }
 
     .letter-inner {
@@ -386,21 +394,54 @@
       text-transform: uppercase;
     }
 
+    /* Envelope flap opens first */
     .envelope-wrap.open .flap {
-      transform: rotateX(-178deg);
-      filter: drop-shadow(0 12px 8px rgba(0, 0, 0, .08));
+      transform: rotateX(-180deg);
     }
 
+    /* Invitation card emerges after the flap opens */
     .envelope-wrap.open .letter {
       transform: translateY(-72%) scale(1);
       opacity: 1;
       z-index: 8;
     }
 
+    /* Wax seal gently disappears */
     .envelope-wrap.open .seal {
       opacity: 0;
       pointer-events: none;
-      transform: translate(-50%, -50%) scale(.45) rotate(-18deg);
+      transform: translate(-50%, -50%) scale(.35) rotate(-25deg);
+    }
+
+    /* Reduce wallpaper workload while envelope is opening */
+    .cover.opening .gold-wallpaper,
+    .cover.opening .gold-wallpaper::before,
+    .cover.opening .gold-wallpaper::after,
+    .cover.opening .wallpaper-mandala,
+    .cover.opening .wallpaper-shimmer {
+      animation-play-state: paused !important;
+    }
+
+    /* Keep envelope rendering stable */
+    .envelope,
+    .letter,
+    .seal {
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Smooth invitation reveal */
+    .main-site {
+      display: none;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .main-site.visible {
+      display: block;
+    }
+
+    .main-site.ready {
+      opacity: 1;
     }
 
     .cover-note {
@@ -1267,13 +1308,16 @@
       }
     }
 
-    @media(prefers-reduced-motion:reduce) {
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
 
-      *,
-      *::before,
-      *::after {
-        scroll-behavior: auto !important;
-        transition: none !important;
+      .gold-wallpaper,
+      .gold-wallpaper::before,
+      .gold-wallpaper::after,
+      .wallpaper-mandala,
+      .wallpaper-shimmer {
         animation: none !important;
       }
     }
@@ -1466,30 +1510,63 @@
     let opened = false;
 
     document.getElementById('openSeal').addEventListener('click', () => {
+
       if (opened) return;
       opened = true;
+
+      const cover = document.getElementById('cover');
+      const weddingMusic = document.getElementById('weddingMusic');
+
+      // 1. Start music from the user's click
+      if (weddingMusic) {
+        weddingMusic.volume = 0.45;
+        weddingMusic.loop = true;
+
+        weddingMusic.play().catch(error => {
+          console.warn('Music playback was blocked:', error);
+        });
+      }
+
+      // 2. Pause wallpaper movement to improve animation performance
+      cover.classList.add('opening');
+
+      // 3. Start envelope opening
       envelope.classList.add('open');
 
-      const weddingMusic = document.getElementById('weddingMusic');
-      weddingMusic.volume = 0.45;
-      weddingMusic.loop = true;
-      weddingMusic.play().catch(() => {
-        // Some browsers may block playback; the visitor can retry by tapping the seal again only if needed.
-        console.warn('Wedding music playback was blocked by the browser.');
-      });
+      // 4. Allow the letter to emerge completely
+      setTimeout(() => {
 
-      window.setTimeout(() => {
-        document.getElementById('cover').style.transition = 'opacity 1.15s cubic-bezier(.22,.75,.18,1), transform 1.15s cubic-bezier(.22,.75,.18,1), filter 1.15s ease';
-        document.getElementById('cover').style.opacity = '0';
-        document.getElementById('cover').style.transform = 'scale(1.035)';
-        document.getElementById('cover').style.filter = 'blur(5px)';
-        window.setTimeout(() => {
-          document.getElementById('cover').style.display = 'none';
+        // 5. Fade away the opening screen
+        cover.style.willChange = 'opacity, transform';
+
+        cover.style.transition =
+          'opacity 1s ease, transform 1s cubic-bezier(0.22, 0.75, 0.18, 1)';
+
+        cover.style.opacity = '0';
+        cover.style.transform = 'scale(1.015)';
+
+        // 6. Reveal the wedding invitation
+        setTimeout(() => {
+
+          cover.style.display = 'none';
+
           mainSite.classList.add('visible');
-          requestAnimationFrame(() => requestAnimationFrame(() => mainSite.classList.add('ready')));
-          window.scrollTo({ top: 0, behavior: 'instant' });
-        }, 1120);
-      }, 2050);
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              mainSite.classList.add('ready');
+            });
+          });
+
+          window.scrollTo({
+            top: 0,
+            behavior: 'auto'
+          });
+
+        }, 1000);
+
+      }, 2500);
+
     });
 
     document.getElementById('exploreBtn').addEventListener('click', () => {
