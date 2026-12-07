@@ -1214,7 +1214,7 @@
     }
 
     .parent-names {
-      font-size: clamp(27px, 4vw, 43px);
+      font-size: clamp(24px, 7vw, 33px);
       line-height: 1.15;
       margin: 17px auto;
     }
@@ -1238,23 +1238,43 @@
       margin: 2px 0;
     }
 
-    @media(max-width:650px) {
+
+    @media (max-width: 650px) {
       .parents-section {
-        padding: 58px 20px;
+        padding: 48px 16px;
       }
 
       .parents-card {
-        padding: 28px 16px;
+        padding: 24px 14px;
       }
 
-      .parent-names {
-        font-size: clamp(24px, 7vw, 33px);
+      /* Parents' names */
+      .parents-section .parent-names {
+        font-size: clamp(19px, 4.8vw, 25px);
+        line-height: 1.15;
+        margin: 12px auto;
       }
 
-      .couple-names {
-        font-size: 60px;
+      /* Invitation wording */
+      .parents-section .parent-invite {
+        font-size: 8px;
+        letter-spacing: 0.18em;
+        line-height: 1.7;
+        margin: 10px 0;
+      }
+
+      /* Couple's names */
+      .parents-section .couple-names {
+        font-size: clamp(42px, 10vw, 50px);
+        line-height: 1;
+        margin: 9px 0 12px;
+      }
+
+      .parents-section .couple-with {
+        font-size: 17px;
       }
     }
+
 
     /* Programme section — interactive event list */
     .programme-inner {
